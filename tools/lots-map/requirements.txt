@@ -1,0 +1,8 @@
+# build
+pypdf>=4.0
+shapely>=2.0
+# calibrate
+numpy>=1.24
+scipy>=1.10
+# calibrate, tiles (tiles also need Node with Playwright: see render_tiles.js)
+pillow>=10.0

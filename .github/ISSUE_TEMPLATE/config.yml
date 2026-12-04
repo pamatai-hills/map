@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ouvrir le plan / Open the map
+    url: https://pamatai-hills.github.io/map/
+    about: Le plan interactif du lotissement Pamatai Hills. / The interactive map of the Pamatai Hills neighbourhood.

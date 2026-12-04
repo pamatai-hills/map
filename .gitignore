@@ -1,0 +1,16 @@
+node_modules/
+_site/
+# lot link previews: made at deploy time (tools/og-images.mjs), cached by the workflow
+og/lot/
+# the plan's source PDF stays out of the repository
+tools/lots-map/source/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# Scratch scripts and data of local experiments (never published)
+tools/_*

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!--base-->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pamatai Hills — Plan du lotissement</title>
+<meta name="description" content="Le plan interactif du lotissement Pamatai Hills à Faaʻa, Tahiti : trouver un lot ou une voie, s’y rendre, partager l’emplacement de sa maison.">
+<link rel="canonical" href="https://pamatai-hills.github.io/map/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pamatai Hills">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Pamatai Hills — Plan du lotissement">
+<meta property="og:description" content="Trouver un lot, une voie, s’y rendre et partager l’emplacement de sa maison. Faaʻa, Tahiti.">
+<meta property="og:url" content="https://pamatai-hills.github.io/map/">
+<meta property="og:image" content="https://pamatai-hills.github.io/map/og/default.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f4f2ed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10151c" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pamatai Hills">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+<link rel="preload" href="data/pamatai-hills.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/i18n.js">
+<link rel="modulepreload" href="js/geo.js">
+<link rel="modulepreload" href="js/data.js">
+<link rel="modulepreload" href="js/style.js">
+<link rel="modulepreload" href="vendor/maplibre/maplibre-gl.mjs">
+<link rel="preload" href="vendor/maplibre/maplibre-gl-worker.mjs?v=6.20.0" as="fetch" crossorigin>
+<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body data-sheet="closed">
+
+<main id="map" class="map" aria-label="Carte du lotissement Pamatai Hills"></main>
+
+<header id="top" class="top">
+  <form id="searchbox" class="searchbox" role="search" autocomplete="off">
+    <button type="button" id="btn-menu" class="sb-brand" data-t-aria="menu" aria-label="Menu">
+      <svg class="i logo" aria-hidden="true"><use href="#i-logo"/></svg>
+    </button>
+    <input id="q" type="search" inputmode="search" enterkeyhint="search" spellcheck="false" autocapitalize="off"
+           placeholder="Lot, voie ou lieu…" aria-label="Rechercher un lot, une voie ou un lieu"
+           role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+    <button type="button" id="btn-clear" class="sb-icon" hidden data-t-aria="clearSearch" aria-label="Effacer"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <span class="sb-icon sb-search" aria-hidden="true"><svg class="i"><use href="#i-search"/></svg></span>
+  </form>
+  <nav id="chips" class="chips" aria-label="Raccourcis">
+    <button type="button" class="chip" data-act="home" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg><span data-t="chipHome">Ma maison</span></button>
+    <button type="button" class="chip" data-act="streets" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-road"/></svg><span data-t="chipStreets">Voies</span></button>
+    <button type="button" class="chip" data-act="places" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span data-t="chipPlaces">Lieux</span></button>
+  </nav>
+  <div id="results" class="results" role="listbox" hidden></div>
+</header>
+
+<section id="sheet" class="sheet" hidden aria-hidden="true">
+  <button type="button" id="grip" class="grip" aria-label="Agrandir"><span></span></button>
+  <div id="sheet-scroll" class="sheet-scroll"><div id="panel" class="panel"></div></div>
+</section>
+
+<div class="ctrls" id="ctrls">
+  <button type="button" id="btn-layers" class="fab" data-t-aria="layers" data-t-title="layers" aria-label="Fond de carte" aria-expanded="false" aria-controls="layers"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg></button>
+  <button type="button" id="btn-compass" class="fab" hidden data-t-aria="compass" data-t-title="compass" aria-label="Réorienter vers le nord"><svg class="i needle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l3.2 9H8.8z" fill="#e5484d"/><path d="M12 21l-3.2-9h6.4z" fill="currentColor" opacity=".45"/></svg></button>
+  <div class="zoom" role="group">
+    <button type="button" id="btn-zoom-in" class="fab" data-t-aria="zoomIn" aria-label="Zoomer"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></button>
+    <button type="button" id="btn-zoom-out" class="fab" data-t-aria="zoomOut" aria-label="Dézoomer"><svg class="i" aria-hidden="true"><use href="#i-minus"/></svg></button>
+  </div>
+</div>
+<button type="button" id="btn-locate" class="fab fab-locate" data-t-aria="locate" data-t-title="locate" aria-label="Ma position"><svg class="i" aria-hidden="true"><use href="#i-locate"/></svg></button>
+
+<div id="layers" class="popover" hidden role="dialog" aria-labelledby="layers-title">
+  <h2 id="layers-title" data-t="layers">Fond de carte</h2>
+  <div class="layer-opts">
+    <button type="button" class="layer-opt" data-base="plan" aria-pressed="true"><span class="thumb thumb-plan"></span><span data-t="layerPlan">Plan</span></button>
+    <button type="button" class="layer-opt" data-base="lots" aria-pressed="false"><span class="thumb thumb-lots"></span><span data-t="layerLots">Lots</span></button>
+    <button type="button" class="layer-opt" data-base="satellite" aria-pressed="false"><span class="thumb thumb-satellite"></span><span data-t="layerSatellite">Satellite</span></button>
+  </div>
+  <label class="switch"><span><b data-t="terrain3d">Relief 3D</b><small data-t="terrain3dSub">Inclinez la carte pour voir les pentes</small></span><input type="checkbox" id="opt-terrain" role="switch"><i aria-hidden="true"></i></label>
+  <label class="switch"><span><b data-t="lotNumbers">Numéros de lots</b></span><input type="checkbox" id="opt-numbers" role="switch" checked><i aria-hidden="true"></i></label>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="fatal" class="fatal" hidden role="alert"></div>
+<noscript><div class="fatal">Activez JavaScript pour afficher la carte. — Enable JavaScript to see the map.</div></noscript>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="g-logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1bb5a3"/><stop offset="1" stop-color="#0a536a"/></linearGradient>
+    <clipPath id="logo-head"><circle cx="256" cy="202" r="116"/></clipPath>
+  </defs>
+  <symbol id="i-logo" viewBox="0 0 512 512"><rect width="512" height="512" rx="128" fill="url(#g-logo)"/><path d="M256 470s-160-160-160-268a160 160 0 0 1 320 0c0 108-160 268-160 268z" fill="#fff"/><g clip-path="url(#logo-head)"><rect x="130" y="80" width="252" height="252" fill="#e9f8f5"/><circle cx="302" cy="160" r="34" fill="#ffc861"/><path d="M130 262c30-24 54-68 96-68 32 0 40 36 62 36s32-62 70-62c28 0 38 44 44 76v100H130z" fill="#17a493"/><path d="M130 286c42-13 84-17 126-17s84 4 126 17v62H130z" fill="#0b6e7a"/></g></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></symbol>
+  <symbol id="i-home-fill" viewBox="0 0 24 24"><path d="M12 2.6 2.4 10.6a1 1 0 0 0 1.3 1.5l.3-.3V20a2 2 0 0 0 2 2h3.5a.5.5 0 0 0 .5-.5V16h4v5.5a.5.5 0 0 0 .5.5H18a2 2 0 0 0 2-2v-8.2l.3.3a1 1 0 0 0 1.3-1.5z" fill="currentColor"/></symbol>
+  <symbol id="i-road" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 3 4 21M17 3l3 18M12 4v2.5M12 10.5v3M12 17.5V20"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21.5s-7-6.1-7-11.5a7 7 0 0 1 14 0c0 5.4-7 11.5-7 11.5z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-lot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4.5 6.5 14 3.5l6 5-1.5 11.5-13-2z"/><circle cx="12" cy="11.5" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="currentColor"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1.2 10.2a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/></symbol>
+  <symbol id="i-child" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="6" r="3"/><path d="M12 9v6M8 12l4-1 4 1M9.5 21l2.5-6 2.5 6"/></symbol>
+  <symbol id="i-heritage" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 20h18M5 20v-4h14v4M7 16v-4h10v4M9 12V8h6v4"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19 13 11"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-6"/><path d="M12 2a5 5 0 0 0-5 5 4.5 4.5 0 0 0-2 8.5A4 4 0 0 0 9 16h6a4 4 0 0 0 4-.5A4.5 4.5 0 0 0 17 7a5 5 0 0 0-5-5z"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/></symbol>
+  <symbol id="i-navigate" viewBox="0 0 24 24"><path d="M20.6 3.4a1 1 0 0 0-1.1-.2l-16 7a1 1 0 0 0 .1 1.9l6.6 1.7 1.7 6.6a1 1 0 0 0 1.9.1l7-16a1 1 0 0 0-.2-1.1z" fill="currentColor"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
+  <symbol id="i-mountain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m2 20 7-12 4 6 2.5-3.5L22 20z"/></symbol>
+  <symbol id="i-walk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="m9 21 2.5-6.5L14 17v4M7 12l2.5-4.5L14 8l2 3.5 2.5 1M11.5 14.5 12.5 9"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" stroke-linecap="round"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-google" viewBox="0 0 24 24"><path d="M12 22s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12z" fill="#e94335"/><circle cx="12" cy="10" r="2.6" fill="#a52714"/></symbol>
+  <symbol id="i-apple" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#34c759"/><path d="M6 17.5 17.5 6" stroke="#fff" stroke-width="2.4"/><path d="M12 7.5l4.5 4.5-4.5 4.5" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" opacity=".9"/></symbol>
+  <symbol id="i-waze" viewBox="0 0 24 24"><path d="M12 3.5c4.8 0 8.5 3.3 8.5 7.6 0 3.1-2 5.1-4.4 6.1-.5 1.5-1.9 2.3-3.4 2.3-1.1 0-2.1-.5-2.7-1.3-2.8-.3-5.2-1.8-6.2-4.4.9.1 1.9-.4 1.9-1.7v-1C5.7 6.8 8.4 3.5 12 3.5z" fill="#33ccff"/><circle cx="10" cy="10" r="1" fill="#000"/><circle cx="15" cy="10" r="1" fill="#000"/><path d="M9.8 13c1.3 1.4 3.6 1.4 5 0" fill="none" stroke="#000" stroke-width="1.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9s1-6.3 3.5-9z"/></symbol>
+  <symbol id="i-install" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5M3 16.5l9 5 9-5" stroke-linecap="round"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.5 3.5 3.5 10.7l7.3 2.5 2.5 7.3z"/></symbol>
+  <symbol id="i-locate-fill" viewBox="0 0 24 24"><path d="M20.5 3.5 3.5 10.7l7.3 2.5 2.5 7.3z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-compass-follow" viewBox="0 0 24 24"><path d="M12 2.5 5 21l7-4 7 4z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></symbol>
+</svg>
+</body>
+</html>

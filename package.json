@@ -1,0 +1,18 @@
+{
+  "name": "pamatai-hills-map",
+  "private": true,
+  "description": "Development tools for the Pamatai Hills map (the site itself is static: no build step needed to serve it).",
+  "type": "module",
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "data": "node tools/build-data.mjs",
+    "pages": "node tools/build-pages.mjs",
+    "og": "node tools/og-images.mjs",
+    "test": "node tools/test.mjs"
+  },
+  "devDependencies": {
+    "maplibre-gl": "^6.20.0",
+    "playwright": "^1.65.2",
+    "qrcode-generator": "^2.0.4"
+  }
+}

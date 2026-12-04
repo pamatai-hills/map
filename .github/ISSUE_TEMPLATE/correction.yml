@@ -1,0 +1,37 @@
+name: Correction du plan / Map correction
+description: Un lot mal placé, une voie mal nommée, un lieu manquant… / A lot in the wrong place, a wrong street name, a missing place…
+title: "Correction : "
+labels: [correction]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci ! Décrivez ce qui ne va pas, aussi précisément que possible. N'indiquez ni nom, ni téléphone, ni autre information personnelle : cette page est publique.
+        Thank you! Describe what is wrong, as precisely as you can. Please do not include names, phone numbers or other personal details: this page is public.
+  - type: input
+    id: lot
+    attributes:
+      label: Lot, voie ou lieu / Lot, street or place
+      placeholder: "75A, Voie E…"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type d'erreur / Kind of error
+      options:
+        - Lot mal placé ou mal dessiné / Lot in the wrong place or wrongly drawn
+        - Portail (entrée du lot) mal placé / Gate in the wrong place
+        - Nom de voie / Street name
+        - Lieu manquant ou faux / Missing or wrong place
+        - Itinéraire / Directions
+        - Autre / Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Détails / Details
+      description: Ce qui est affiché, ce qui devrait l'être. Une capture d'écran aide beaucoup. / What the map shows, what it should show. A screenshot helps a lot.
+    validations:
+      required: true

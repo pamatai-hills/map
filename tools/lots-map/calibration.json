@@ -1,0 +1,15 @@
+{
+  "transform": "PDF user space (pt, y up, unrotated page) -> EPSG:3857 metres: X = a*x - b*y + tx, Y = b*x + a*y + ty",
+  "a": 1.3390399314373906,
+  "b": 0.6406711780391506,
+  "tx": -16650814.70350253,
+  "ty": -1988653.2339424302,
+  "rotation_deg": 25.569045597227863,
+  "scale_mercator_m_per_pt": 1.484414866657541,
+  "fit": {
+    "reference": "OpenStreetMap road centrelines (highway=living_street/residential/secondary/tertiary/unclassified)",
+    "samples": 3738,
+    "rms_m": 1.26,
+    "median_abs_m": 0.86
+  }
+}

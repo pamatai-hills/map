@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pamatai Hills</title>
+<script>
+// Unknown address under /map/: /map/lot/75a/ (lower case), /map/75A, /map/voie-e... -> the map, searching for it
+(function () {
+    var base = '/map/';
+    var path = location.pathname;
+    try { path = decodeURIComponent(path); } catch (e) { /* malformed: as it is */ }
+    var rest = path.indexOf(base) === 0 ? path.slice(base.length) : path.replace(/^\//, '');
+    var parts = rest.split('/').filter(Boolean);
+    if (parts[0] && parts[0].toLowerCase() === 'lot') parts.shift();
+    var q = parts.join(' ').replace(/[-_]+/g, ' ').trim();
+    location.replace(base + (q ? '?q=' + encodeURIComponent(q) : '') + location.hash);
+})();
+</script>
+<style>body{font:16px system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0;color:#4f5661}</style>
+</head>
+<body><a href="/map/">Pamatai Hills</a></body>
+</html>

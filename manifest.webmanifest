@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Pamatai Hills — Plan du lotissement",
+  "short_name": "Pamatai Hills",
+  "description": "Le plan interactif du lotissement Pamatai Hills à Faaʻa, Tahiti : trouver un lot ou une voie, s’y rendre, partager l’emplacement de sa maison.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f2ed",
+  "theme_color": "#0b7d74",
+  "categories": ["navigation", "travel", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Ma maison", "short_name": "Ma maison", "url": "./?home=1", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Toutes les voies", "short_name": "Voies", "url": "./?list=streets", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
