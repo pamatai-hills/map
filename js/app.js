@@ -10,7 +10,7 @@ import {
 import { loadNeighbourhood, lotKey } from './data.js';
 import { buildStyle, diffStyle, lotsHull } from './style.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 const REPO = 'https://github.com/pamatai-hills/map';
 
 const mapEngine = import('../vendor/maplibre/maplibre-gl.mjs');
@@ -679,9 +679,7 @@ panel.addEventListener('click', async e => {
         b.setAttribute('aria-expanded', String(!box.hidden));
         if (!box.hidden) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     } else if (act === 'lang') {
-        setLang(lang === 'fr' ? 'en' : 'fr');
-        translateShell();
-        renderAbout();
+        switchLang();
     } else if (act === 'install') {
         if (S.installPrompt) {
             S.installPrompt.prompt();
@@ -1099,10 +1097,23 @@ function renderChips() {
     chip.querySelector('use').setAttribute('href', home ? '#i-home-fill' : '#i-home');
 }
 
+// French ⇄ English, from the chips or the About panel; the open panel follows
+function switchLang() {
+    setLang(lang === 'fr' ? 'en' : 'fr');
+    translateShell();
+    if (sheetState === 'closed') return;
+    if (S.dir) renderDirections();
+    else if (S.sel) reopenSelection();
+    else if (S.view === 'about') renderAbout();
+    else if (S.view) renderDirectory(S.view);
+}
+
 $('#chips').addEventListener('click', e => {
     const b = e.target.closest('.chip');
-    if (!b || !S.data) return;
+    if (!b) return;
     const act = b.dataset.act;
+    if (act === 'lang') { switchLang(); return; }
+    if (!S.data) return;
     if (act === 'home') {
         const home = S.home ? S.data.lot(S.home) : null;
         if (home) selectLot(home); else renderDirectory('home');
@@ -1117,6 +1128,7 @@ $('#btn-menu').addEventListener('click', () => {
 
 function translateShell() {
     document.documentElement.lang = lang;
+    $('.chip-lang').lang = lang === 'fr' ? 'en' : 'fr';
     $$('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
     $$('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
     $$('[data-t-title]').forEach(el => { el.title = t(el.dataset.tTitle); });
