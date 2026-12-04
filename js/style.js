@@ -283,13 +283,26 @@ export function buildStyle(o) {
         },
         {
             id: 'route-casing', type: 'line', source: 'route',
+            filter: ['==', ['geometry-type'], 'LineString'],
             layout: { 'line-cap': 'round', 'line-join': 'round' },
             paint: { 'line-color': o.dark ? '#062a27' : '#ffffff', 'line-width': zoomInterp(13, 5, 17, 10, 20, 18) },
         },
         {
             id: 'route', type: 'line', source: 'route',
+            filter: ['==', ['geometry-type'], 'LineString'],
             layout: { 'line-cap': 'round', 'line-join': 'round' },
             paint: { 'line-color': o.dark ? '#2dd4bf' : ACCENT, 'line-width': zoomInterp(13, 3, 17, 6, 20, 11) },
+        },
+        {
+            // the start (a ring) and the destination (a dot) of the route
+            id: 'route-ends', type: 'circle', source: 'route',
+            filter: ['==', ['geometry-type'], 'Point'],
+            paint: {
+                'circle-radius': zoomInterp(13, 4, 17, 6.5, 20, 10),
+                'circle-color': ['match', ['get', 'end'], 'from', o.dark ? '#0d1117' : '#ffffff', SELECT],
+                'circle-stroke-color': ['match', ['get', 'end'], 'from', o.dark ? '#2dd4bf' : ACCENT, '#ffffff'],
+                'circle-stroke-width': zoomInterp(13, 2, 17, 3, 20, 4),
+            },
         },
         {
             id: 'me-accuracy', type: 'fill', source: 'me',

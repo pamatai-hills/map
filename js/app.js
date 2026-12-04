@@ -10,7 +10,7 @@ import {
 import { loadNeighbourhood, lotKey } from './data.js';
 import { buildStyle, diffStyle, lotsHull } from './style.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 const REPO = 'https://github.com/pamatai-hills/map';
 
 const mapEngine = import('../vendor/maplibre/maplibre-gl.mjs');
@@ -61,7 +61,7 @@ const S = {
     compass: false,
     heading: null,
     stopHeading: null,
-    route: null,
+    dir: null, // directions: { from, to, route, loading, note }, from and to { kind: me | lot | street | place, item }
     pendingSelect: null,
     installPrompt: null,
 };
@@ -272,7 +272,7 @@ function flyToPoint(lngLat, zoom) {
 
 function selectLot(lot, { fly = true, push = true } = {}) {
     if (!lot) return;
-    endRoute(false);
+    endDirections(false);
     S.sel = { type: 'lot', item: lot };
     S.view = null;
     renderLot(lot);
@@ -283,7 +283,7 @@ function selectLot(lot, { fly = true, push = true } = {}) {
 
 function selectStreet(street, { fly = true, push = true } = {}) {
     if (!street) return;
-    endRoute(false);
+    endDirections(false);
     S.sel = { type: 'street', item: street };
     S.view = null;
     renderStreet(street);
@@ -294,7 +294,7 @@ function selectStreet(street, { fly = true, push = true } = {}) {
 
 function selectPlace(place, { fly = true, push = true } = {}) {
     if (!place) return;
-    endRoute(false);
+    endDirections(false);
     S.sel = { type: 'place', item: place };
     S.view = null;
     renderPlace(place);
@@ -305,7 +305,7 @@ function selectPlace(place, { fly = true, push = true } = {}) {
 
 function clearSelection({ push = true } = {}) {
     const had = S.sel || S.view;
-    endRoute(false);
+    endDirections(false);
     S.sel = null;
     closePanel();
     highlight();
@@ -480,21 +480,6 @@ function distanceLine(to) {
     return `<span class="meta-item">${icon('walk')}${esc(t('distanceFromYou', { d: fmtDistance(distance(S.me.lngLat, to)) }))}</span>`;
 }
 
-function goMenu(at, label) {
-    const [lng, lat] = at;
-    const q = encodeURIComponent(label);
-    const items = [
-        ['walk', t('walkHere'), t('walkHereSub'), null, 'walk'],
-        ['google', t('googleMaps'), '', `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`],
-        ['apple', t('appleMaps'), '', `https://maps.apple.com/?daddr=${lat},${lng}&q=${q}`],
-        ['waze', t('waze'), '', `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`],
-    ];
-    if (isApple()) items.splice(1, 0, items.splice(2, 1)[0]);
-    return `<div class="go-menu" hidden>${items.map(([ic, title, sub, href, act]) => href
-        ? `<a class="go-item" href="${href}" target="_blank" rel="noopener">${icon(ic, 'brand')}<span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${icon('external', 'trail')}</a>`
-        : `<button type="button" class="go-item" data-act="${act}">${icon(ic, 'brand')}<span><b>${esc(title)}</b><small>${esc(sub)}</small></span>${icon('chevron', 'trail')}</button>`).join('')}</div>`;
-}
-
 function renderLot(lot) {
     const isHome = S.home && lotKey(S.home) === lot.key;
     const street = lot.streets[0] ? S.data.street(lot.streets[0]) : null;
@@ -512,11 +497,10 @@ function renderLot(lot) {
             <p class="pv-sub">${lot.streets[0] ? `<button type="button" class="link" data-street="${esc(lot.streets[0])}">${esc(lot.streets[0])}</button> · ` : ''}${esc(t('locality'))}</p>
             <p class="pv-meta">${distanceLine(lot.gate)}<span class="meta-item meta-elev" hidden>${icon('mountain')}<span></span></span>${isHome ? `<span class="meta-item meta-home">${icon('home')}${esc(t('isHome'))}</span>` : ''}</p>
             <div class="pv-actions">
-              <button type="button" class="btn btn-primary" data-act="go" aria-expanded="false">${icon('navigate')}<span>${esc(t('goThere'))}</span></button>
+              <button type="button" class="btn btn-primary" data-act="go">${icon('navigate')}<span>${esc(t('goThere'))}</span></button>
               <button type="button" class="btn" data-act="share">${icon('share')}<span>${esc(t('share'))}</span></button>
               <button type="button" class="btn btn-home${isHome ? ' is-on' : ''}" data-act="home" aria-pressed="${isHome}" aria-label="${esc(t('setHomeLong'))}" title="${esc(t('setHomeLong'))}">${icon(isHome ? 'home-fill' : 'home')}<span>${esc(t('setHome'))}</span></button>
             </div>
-            ${goMenu(lot.gate, t('lotN', { n: lot.name }))}
           </div>
           <div class="pv-body">
             <dl class="facts">
@@ -561,10 +545,9 @@ function renderStreet(street) {
             </div>
             <p class="pv-sub">${esc(nums.length === 1 ? t('oneLot') : t('lotsN', { n: nums.length }))} · ${esc(t('streetLength', { d: fmtDistance(street.length) }))} · ${esc(t('locality'))}</p>
             <div class="pv-actions">
-              <button type="button" class="btn btn-primary" data-act="go" aria-expanded="false">${icon('navigate')}<span>${esc(t('goThere'))}</span></button>
+              <button type="button" class="btn btn-primary" data-act="go">${icon('navigate')}<span>${esc(t('goThere'))}</span></button>
               <button type="button" class="btn" data-act="share">${icon('share')}<span>${esc(t('share'))}</span></button>
             </div>
-            ${goMenu(street.lines[0][Math.floor(street.lines[0].length / 2)], street.name)}
           </div>
           <div class="pv-body">
             ${nums.length ? `<section class="pv-section"><h3>${esc(t('streetLots'))}</h3>${streetChips(street.lots)}</section>` : ''}
@@ -583,10 +566,9 @@ function renderPlace(place) {
             <p class="pv-sub">${esc(t('placeKinds')[place.kind] || '')} · ${esc(t('locality'))}</p>
             <p class="pv-meta">${distanceLine(place.at)}</p>
             <div class="pv-actions">
-              <button type="button" class="btn btn-primary" data-act="go" aria-expanded="false">${icon('navigate')}<span>${esc(t('goThere'))}</span></button>
+              <button type="button" class="btn btn-primary" data-act="go">${icon('navigate')}<span>${esc(t('goThere'))}</span></button>
               <button type="button" class="btn" data-act="share">${icon('share')}<span>${esc(t('share'))}</span></button>
             </div>
-            ${goMenu(place.at, place.name)}
           </div>
         </article>`);
 }
@@ -672,16 +654,15 @@ panel.addEventListener('click', async e => {
     if (!act) return;
     const sel = S.sel;
     if (act === 'close') {
-        if (S.route) endRoute();
+        if (S.dir) endDirections();
         else clearSelection();
     } else if (act === 'go') {
-        const menu = $('.go-menu', panel);
-        menu.hidden = !menu.hidden;
-        b.setAttribute('aria-expanded', String(!menu.hidden));
-        if (!menu.hidden && !desktopMQ.matches) setSheet(sheetState, false);
-        if (!menu.hidden) menu.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    } else if (act === 'walk') {
-        startRoute();
+        openDirections();
+    } else if (act === 'dir-swap' && S.dir) {
+        const d = S.dir;
+        [d.from, d.to] = [d.to, d.from];
+        $$('.dir-input', panel).forEach(inp => { inp.value = spotLabel(d[inp.dataset.end]); });
+        computeDirections();
     } else if (act === 'share') {
         share();
     } else if (act === 'copy-link') {
@@ -706,8 +687,6 @@ panel.addEventListener('click', async e => {
             S.installPrompt.prompt();
             S.installPrompt = null;
         }
-    } else if (act === 'route-end') {
-        endRoute();
     }
 });
 
@@ -750,71 +729,270 @@ async function qrSvg(text) {
     return `<svg class="qr" viewBox="-2 -2 ${n + 4} ${n + 4}" role="img" aria-label="${esc(t('qrCode'))}"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${d}" fill="#111"/></svg>`;
 }
 
-// ------------------------------------------------------------------------------------------------ walking route
+// ------------------------------------------------------------------------------------------------ directions
 
-async function startRoute() {
-    const sel = S.sel;
-    if (!sel) return;
-    const to = sel.type === 'lot' ? sel.item.gate : sel.type === 'place' ? sel.item.at : sel.item.lines[0][0];
-    const name = sel.type === 'lot' ? t('lotN', { n: sel.item.name }) : sel.item.name;
-    if (!S.me) {
+// As in map apps: a start (your position unless changed: home, any lot, street or place) and a destination (the
+// selection unless changed), both editable and swappable; the walking route on the plan, and Google Maps, Plans or
+// Waze from that start
+const ME = { kind: 'me' };
+let dirSeq = 0;
+let dirItems = [];
+let dirActive = -1;
+
+const isHomeLot = lot => Boolean(S.home && lotKey(S.home) === lot.key);
+const sameSpot = (x, y) => x.kind === y.kind && (x.kind === 'me' || x.item === y.item);
+const latLng = ([lng, lat]) => `${lat.toFixed(6)},${lng.toFixed(6)}`;
+const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+
+function spotAt(s) {
+    if (s.kind === 'me') return S.me ? S.me.lngLat : null;
+    if (s.kind === 'lot') return s.item.gate;
+    if (s.kind === 'place') return s.item.at;
+    const line = s.item.lines[0];
+    return line[Math.floor(line.length / 2)];
+}
+
+function spotName(s) {
+    if (s.kind === 'me') return t('myLocation');
+    if (s.kind === 'lot') return t('lotN', { n: s.item.name });
+    return s.item.name;
+}
+
+// What a field shows
+function spotLabel(s) {
+    if (s.kind !== 'lot') return spotName(s);
+    if (isHomeLot(s.item)) return `${t('dirHome')} · ${spotName(s)}`;
+    return s.item.streets[0] ? `${spotName(s)} · ${s.item.streets[0]}` : spotName(s);
+}
+
+function openDirections() {
+    if (!S.sel) return;
+    S.dir = { from: ME, to: { kind: S.sel.type, item: S.sel.item }, route: null, loading: false, note: '' };
+    renderDirections();
+    computeDirections();
+}
+
+function renderDirections() {
+    const d = S.dir;
+    const field = end => `
+                <input id="dir-${end}" class="dir-input" data-end="${end}" type="text" value="${esc(spotLabel(d[end]))}"
+                       aria-label="${esc(t(end === 'from' ? 'dirFrom' : 'dirTo'))}" placeholder="${esc(t(end === 'from' ? 'dirFromPh' : 'dirToPh'))}"
+                       autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"
+                       role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dir-suggest">`;
+    openPanel(`
+        <article class="pv pv-dir">
+          <div class="pv-head">
+            <div class="pv-titlebar">
+              <h2 class="pv-title">${esc(t('dirTitle'))}</h2>
+              <button type="button" class="icon-btn" data-act="close" aria-label="${esc(t('close'))}">${icon('x')}</button>
+            </div>
+            <div class="dir-box">
+              <div class="dir-rail" aria-hidden="true"><span class="dir-dot from"></span><span class="dir-line"></span><span class="dir-dot to"></span></div>
+              <div class="dir-fields">${field('from')}${field('to')}</div>
+              <button type="button" class="icon-btn dir-swap" data-act="dir-swap" aria-label="${esc(t('dirSwap'))}" title="${esc(t('dirSwap'))}">${icon('swap')}</button>
+            </div>
+            <div class="dir-result" aria-live="polite">${dirResultHtml()}</div>
+          </div>
+          <div class="pv-body dir-suggest" id="dir-suggest" role="listbox" aria-label="${esc(t('dirSuggestions'))}" hidden></div>
+          <div class="pv-body dir-apps">${dirAppsHtml()}</div>
+        </article>`);
+}
+
+function dirResultHtml() {
+    const d = S.dir;
+    const summary = (title, sub) => `<div class="dir-summary">${icon('walk', 'lead')}<span><b>${title}</b><small>${sub}</small></span></div>`;
+    if (d.loading) return summary('<span class="skeleton"></span>', esc(d.locating ? t('locating') : t('dirWalk')));
+    if (d.route) {
+        const p = d.route.profile;
+        return summary(esc(t('routeSummary', { d: fmtDistance(d.route.distance), t: fmtDuration(p ? p.duration : d.route.duration) })),
+            esc(t('dirWalk')) + (p ? ` · ${esc(t('routeClimb', { up: p.up, down: p.down }))}` : ''));
+    }
+    return d.note ? `<p class="dir-note">${esc(d.note)}</p>` : '';
+}
+
+// The same trip in the map apps: from the chosen start (by default, theirs: your position), to the chosen destination
+function dirAppsHtml() {
+    const d = S.dir;
+    const to = spotAt(d.to);
+    if (!to) return '';
+    const from = d.from.kind === 'me' ? null : spotAt(d.from);
+    const q = encodeURIComponent(spotName(d.to));
+    const items = [
+        ['google', t('googleMaps'), '', `https://www.google.com/maps/dir/?api=1${from ? `&origin=${latLng(from)}` : ''}&destination=${latLng(to)}`],
+        ['apple', t('appleMaps'), '', `https://maps.apple.com/?${from ? `saddr=${latLng(from)}&` : ''}daddr=${latLng(to)}&q=${q}`],
+        // Waze always starts from where you are
+        ['waze', t('waze'), from ? t('dirFromYou') : '', `https://waze.com/ul?ll=${latLng(to)}&navigate=yes`],
+    ];
+    if (isApple()) items.unshift(items.splice(1, 1)[0]);
+    const link = ([ic, title, sub, href]) => `<a class="go-item" href="${href}" target="_blank" rel="noopener">${icon(ic, 'brand')}<span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${icon('external', 'trail')}</a>`;
+    return `<h3 class="r-title">${esc(t('dirOpenIn'))}</h3>${items.map(link).join('')}`;
+}
+
+// Refresh the result and the links, not the fields (which may have the focus)
+function updateDirections() {
+    const res = $('.pv-dir .dir-result', panel);
+    if (!S.dir || !res) return;
+    res.innerHTML = dirResultHtml();
+    $('.pv-dir .dir-apps', panel).innerHTML = dirAppsHtml();
+    if (sheetState === 'peek') setSheet('peek');
+}
+
+function drawRoute(coords) {
+    if (!S.mapReady) return;
+    const features = coords ? [
+        { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } },
+        { type: 'Feature', properties: { end: 'from' }, geometry: { type: 'Point', coordinates: coords[0] } },
+        { type: 'Feature', properties: { end: 'to' }, geometry: { type: 'Point', coordinates: coords[coords.length - 1] } },
+    ] : [];
+    S.map.getSource('route').setData({ type: 'FeatureCollection', features });
+}
+
+async function computeDirections() {
+    const d = S.dir;
+    if (!d) return;
+    const seq = ++dirSeq;
+    const current = () => seq === dirSeq && S.dir === d;
+    Object.assign(d, { route: null, note: '', loading: false, locating: false });
+    drawRoute(null);
+    if (sameSpot(d.from, d.to)) { d.note = t('dirSame'); updateDirections(); return; }
+    if ((d.from.kind === 'me' || d.to.kind === 'me') && !S.me) {
+        Object.assign(d, { loading: true, locating: true });
+        updateDirections();
         startLocating({ follow: false });
-        toast(t('locating'));
-        const fix = await waitForFix(12000);
-        if (!fix) { if (!S.locError) toast(t('routeNeedsLocation')); return; }
+        await waitForFix(12000);
+        if (!current()) return;
+        Object.assign(d, { loading: false, locating: false });
+        if (!S.me) { d.note = t('dirNeedsLocation'); updateDirections(); return; }
     }
-    if (distance(S.me.lngLat, to) > 15000) {
-        toast(t('routeFar'), { ms: 5000 });
-        return;
-    }
-    const card = routeCard(name, null);
-    S.route = { to, name, loading: true };
-    renderRouteCard(card);
-    const route = await walkingRoute(S.me.lngLat, to);
-    if (!S.route || S.route.to !== to) return;
-    if (!route) {
-        S.route = null;
-        toast(t('routeFailed'));
-        reopenSelection();
-        return;
-    }
-    S.route = { ...route, to, name };
-    if (S.mapReady) S.map.getSource('route').setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.coords } });
-    renderRouteCard(routeCard(name, route));
+    const from = spotAt(d.from), to = spotAt(d.to);
+    if (distance(from, to) > 15000) { d.note = t('routeFar'); updateDirections(); return; }
+    d.loading = true;
+    updateDirections();
+    const route = await walkingRoute(from, to);
+    if (!current()) return;
+    d.loading = false;
+    if (!route) { d.note = t('routeFailed'); updateDirections(); return; }
+    d.route = route;
+    drawRoute(route.coords);
+    updateDirections();
     fitTo(route.coords, { maxZoom: 18, keepIfVisible: false });
     routeProfile(route.coords).then(p => {
-        if (!p || !S.route || S.route.to !== to) return;
-        S.route.profile = p;
-        renderRouteCard(routeCard(name, S.route));
+        if (!p || !current()) return;
+        route.profile = p;
+        updateDirections();
     });
 }
 
-function routeCard(name, r) {
-    const p = r && r.profile;
-    return `
-        <article class="pv pv-route">
-          <div class="pv-head">
-            <div class="pv-titlebar">
-              <h2 class="pv-title">${r ? esc(t('routeSummary', { d: fmtDistance(r.distance), t: fmtDuration(p ? p.duration : r.duration) })) : `<span class="skeleton"></span>`}</h2>
-              <button type="button" class="icon-btn" data-act="close" aria-label="${esc(t('close'))}">${icon('x')}</button>
-            </div>
-            <p class="pv-sub">${icon('walk')} ${esc(t('routeTitle'))} · ${esc(t('routeTo', { x: name }))}</p>
-            <p class="pv-meta">${p ? `<span class="meta-item">${icon('mountain')}${esc(t('routeClimb', { up: p.up, down: p.down }))}</span>` : ''}</p>
-            <div class="pv-actions"><button type="button" class="btn" data-act="route-end">${icon('x')}<span>${esc(t('routeEnd'))}</span></button></div>
-          </div>
-        </article>`;
-}
-
-function renderRouteCard(html) {
-    openPanel(html);
-}
-
-function endRoute(reopen = true) {
-    if (!S.route) return;
-    S.route = null;
-    if (S.mapReady) S.map.getSource('route').setData({ type: 'FeatureCollection', features: [] });
+function endDirections(reopen = true) {
+    if (!S.dir) return;
+    S.dir = null;
+    dirSeq++;
+    drawRoute(null);
     if (reopen) reopenSelection();
 }
+
+// What the start and destination fields offer, as you type
+function dirSuggestions(q) {
+    const opt = (spot, ic, title, sub, cls = '') => ({ spot, html: `${icon(ic, `lead ${cls}`)}<span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>` });
+    const lotOpt = l => opt({ kind: 'lot', item: l }, isHomeLot(l) ? 'home' : 'lot', t('lotN', { n: l.name }),
+        [isHomeLot(l) ? t('dirHome') : '', l.streets[0] || t('noStreet')].filter(Boolean).join(' · '));
+    const items = [];
+    const words = fold(q);
+    const home = S.home ? S.data.lot(S.home) : null;
+    if (!words || fold(t('myLocation')).includes(words)) items.push(opt(ME, 'locate', t('myLocation'), t('dirMyLocationSub')));
+    if (!words) {
+        if (home) items.push(lotOpt(home));
+        if (S.sel && S.sel.type === 'lot' && S.sel.item !== home) items.push(lotOpt(S.sel.item));
+        return items;
+    }
+    if (home && fold(t('dirHome')).includes(words)) items.push(lotOpt(home));
+    const { lots, streets, places } = S.data.search(q);
+    for (const l of lots.slice(0, 6)) if (!items.some(i => i.spot.item === l)) items.push(lotOpt(l));
+    for (const s of streets.slice(0, 3)) items.push(opt({ kind: 'street', item: s }, 'road', s.name, s.lots.length === 1 ? t('oneLot') : t('lotsN', { n: s.lots.length })));
+    for (const p of places.slice(0, 3)) items.push(opt({ kind: 'place', item: p }, placeIcon(p.kind), p.name, t('placeKinds')[p.kind] || '', `k-${p.kind}`));
+    return items;
+}
+
+function showDirSuggestions(input) {
+    const box = $('#dir-suggest', panel);
+    if (!box) return;
+    const q = input.value.trim();
+    // the field still shows its place: everything it can be changed to
+    const typed = q !== spotLabel(S.dir[input.dataset.end]) ? q : '';
+    dirItems = dirSuggestions(typed);
+    box.innerHTML = dirItems.length
+        ? dirItems.map((it, k) => `<button type="button" class="result" role="option" id="dir-opt-${k}" data-i="${k}" tabindex="-1">${it.html}</button>`).join('')
+        : `<div class="r-empty"><b>${esc(t('noResults', { q }))}</b><small>${esc(t('noResultsHint'))}</small></div>`;
+    box.hidden = false;
+    $('.pv-dir', panel).classList.add('suggesting');
+    input.setAttribute('aria-expanded', 'true');
+    setDirActive(input, dirItems.length && typed ? 0 : -1);
+}
+
+function setDirActive(input, i) {
+    dirActive = i;
+    $$('#dir-suggest .result', panel).forEach((el, k) => el.classList.toggle('active', k === i));
+    if (i >= 0) input.setAttribute('aria-activedescendant', `dir-opt-${i}`);
+    else input.removeAttribute('aria-activedescendant');
+}
+
+function hideDirSuggestions() {
+    const box = $('#dir-suggest', panel);
+    if (box) box.hidden = true;
+    const view = $('.pv-dir', panel);
+    if (view) view.classList.remove('suggesting');
+    $$('.dir-input', panel).forEach(inp => { inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); });
+    dirItems = [];
+    dirActive = -1;
+}
+
+let dirEnd = 'from'; // the field being edited
+function pickSpot(spot) {
+    S.dir[dirEnd] = spot;
+    $$('.dir-input', panel).forEach(inp => { inp.value = spotLabel(S.dir[inp.dataset.end]); inp.blur(); });
+    hideDirSuggestions();
+    if (!desktopMQ.matches) setSheet('peek');
+    computeDirections();
+}
+
+panel.addEventListener('focusin', e => {
+    const input = e.target.closest('.dir-input');
+    if (!input || !S.dir) return;
+    dirEnd = input.dataset.end;
+    input.select();
+    if (!desktopMQ.matches) setSheet('full');
+    showDirSuggestions(input);
+});
+panel.addEventListener('input', e => {
+    const input = e.target.closest('.dir-input');
+    if (input && S.dir) showDirSuggestions(input);
+});
+panel.addEventListener('focusout', e => {
+    if (!e.target.closest('.dir-input') || !S.dir) return;
+    // left without choosing: the field shows its place again
+    setTimeout(() => {
+        const active = document.activeElement;
+        if (!S.dir || (active && active.classList && active.classList.contains('dir-input'))) return;
+        hideDirSuggestions();
+        $$('.dir-input', panel).forEach(inp => { inp.value = spotLabel(S.dir[inp.dataset.end]); });
+    }, 0);
+});
+panel.addEventListener('keydown', e => {
+    const input = e.target.closest('.dir-input');
+    if (!input || !S.dir) return;
+    const n = dirItems.length;
+    if (e.key === 'ArrowDown' && n) { e.preventDefault(); setDirActive(input, (dirActive + 1) % n); }
+    else if (e.key === 'ArrowUp' && n) { e.preventDefault(); setDirActive(input, (dirActive - 1 + n) % n); }
+    else if (e.key === 'Enter') { e.preventDefault(); const it = dirItems[Math.max(0, dirActive)]; if (it) pickSpot(it.spot); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); input.value = spotLabel(S.dir[input.dataset.end]); input.blur(); }
+});
+// choosing keeps the keyboard (no blur before the click)
+panel.addEventListener('pointerdown', e => { if (e.target.closest('#dir-suggest')) e.preventDefault(); });
+panel.addEventListener('click', e => {
+    const opt = e.target.closest('#dir-suggest .result');
+    const it = opt && S.dir ? dirItems[+opt.dataset.i] : null;
+    if (it) pickSpot(it.spot);
+});
 
 function reopenSelection() {
     const sel = S.sel;
@@ -906,7 +1084,7 @@ document.addEventListener('keydown', e => {
     if (e.key === '/' && document.activeElement !== input && !e.target.closest('input, textarea')) { e.preventDefault(); input.focus(); input.select(); }
     else if (e.key === 'Escape' && document.activeElement !== input) {
         if (!$('#layers').hidden) closeLayers();
-        else if (S.route) endRoute();
+        else if (S.dir) endDirections();
         else if (S.sel || S.view) clearSelection();
     }
 });
@@ -1028,7 +1206,7 @@ const locator = new Locator({
             if (S.compass && S.heading !== null) opts.bearing = S.heading;
             S.map.easeTo(opts);
         }
-        if (first && S.sel) reopenSelection(); // shows the distance
+        if (first && S.sel && !S.dir) reopenSelection(); // shows the distance
         fixWaiters.splice(0).forEach(r => r(fix));
     },
     onError(code) {

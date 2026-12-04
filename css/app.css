@@ -485,17 +485,44 @@ button.sb-icon:hover { background: var(--surface-2); }
 .pv-actions .btn-home span { display: none; }
 .pv-actions .btn-primary { flex-grow: 1.4; }
 
-.go-menu {
-    margin-top: 10px;
-    background: var(--surface-2);
-    border-radius: 16px;
-    padding: 4px;
-    animation: pop .16s var(--ease);
-    transform-origin: top center;
-}
 .go-item .brand { width: 28px; height: 28px; }
 .go-item .brand:not([class*="k-"]) { color: var(--accent); }
-.go-item:hover { background: var(--surface); }
+
+/* directions: start and destination, as in map apps */
+.dir-box { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.dir-rail { display: flex; flex-direction: column; align-items: center; align-self: stretch; padding: 19px 0; flex: none; width: 14px; }
+.dir-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.dir-dot.from { border: 2.5px solid var(--accent); background: var(--surface); }
+.dir-dot.to { background: var(--select); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--select); }
+.dir-line { flex: 1; width: 0; margin: 3px 0; border-left: 2px dotted var(--text-3); }
+.dir-fields { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.dir-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1.5px solid transparent;
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px; /* no zoom on focus in iOS */
+    text-overflow: ellipsis;
+    touch-action: manipulation;
+}
+.dir-input::placeholder { color: var(--text-3); }
+.dir-input:focus { outline: none; border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft); }
+.dir-swap { transform: rotate(0deg); transition: transform .25s var(--ease); }
+.dir-swap:active { transform: rotate(180deg); }
+.dir-result:empty { display: none; }
+.dir-result { margin-top: 12px; }
+.dir-summary { display: flex; align-items: center; gap: 12px; }
+.dir-summary .lead { width: 40px; height: 40px; padding: 9px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); flex: none; }
+.dir-summary > span { display: flex; flex-direction: column; min-width: 0; }
+.dir-summary b { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dir-summary small { color: var(--text-3); font-size: 13.5px; }
+.dir-note { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); color: var(--text-2); font-size: 14.5px; }
+.dir-suggest { touch-action: pan-y; }
+.pv-dir.suggesting .dir-result, .pv-dir.suggesting .dir-apps { display: none; }
 
 .pv-body { border-top: 1px solid var(--line); padding-top: 6px; }
 .facts { margin: 0; }
